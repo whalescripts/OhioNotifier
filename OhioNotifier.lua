@@ -1,3 +1,168 @@
+local function GetByIndex(tbl, idx, fallback)
+    for i, v in ipairs(tbl) do
+        if i == idx then return v end
+    end
+    return fallback
+end
+
+local DefaultConfig = {
+    Title = "Ohio Notifier",
+    Version = "v3.1 Winter",
+    Discord = "dsc.gg/ohionotifier",
+    DeveloperList = { "PeakLightNG", "Stena0244" },
+    FirebaseUrl = "https://firebaseio.com",
+    FilterFile = "ohionotifierfilters.json",
+    SettingsFile = "ohionotifiersettings.json",
+    JoinSignalFile = "ohiojointarget.txt",
+    CustomSoundFiles = { "ohioalert.mp3", "ohioalert.ogg", "ohioalert.wav" },
+    FallbackSoundId = "rbxassetid://4590657391",
+    MaxRows = 50,
+    PollRate = 0.4,
+    MaxEntryAge = 120,
+    ToggleKey = Enum.KeyCode.RightShift
+}
+
+local PackedSecrets = "Los 25|Conetto Morsetto|La Grande Combinasion|Noobini Bros|Futbolini Skatini|Tacorillo Crocodillo|Pogo Pogo Penguin|Mariachi Corazoni|Swag Soda|Noo my Heart|Spooky Kart|Noo my Gold|Los 67|Bacuru and Egguru|Chimnino|Gattino Hydrantino|Money Money Cat|Chicleteira Noelteira|Nuclearo Dinossauro|Los Combinasionas|Bananito|Coco and Mallo|Chicleteira Surfeiteira|Baskito|Los Sweethearts|Tacorita Bicicleta|Motorino Bumbino|Camera Ramena|Spinny Hammy|Las Sis|Chicleteira Cupideira|DJ Panda|Girafini Raftini|Deputy Leopard|Los Planitos|Snailo Clovero|Chicleteira Champeona|Peschito Machito|Los Hotspotsitos|Los Spooky Combinasionas|Los Jolly Combinasionas|Frullato Framingo|Cigno Fulgoro|Churrito Bunnito|Money Money Puggy|Qamar Camelamp|Capitano Gullini|Celularcini Viciosini|Bat-in-the-Box|Los Fruits|Los Candies|La Extinct Grande|Balloon Baboon|Los Bros|La Spooky Grande|Fang Fang Draculang|Chillin Chili|Chipso and Queso|Money Money Reindeer|Mieteteira Bicicleteira|Tuff Toucan|Tacoturbo Tacorito|Oni Oni Panda|Ranito Pepito|Tralaledon|Globa Steppa|Gobblino Uniciclino|Noodle Noodle Poodle|Los Puggies|W or L|Los Cupids|La Jolly Grande|Los Mariachis|Sand Sand Sand|Esok Sekolah|Los Primos|Puffino Builderino|Pum Pum Pum|Eviledon|Tang Tang Krampulang|Honey Honey Bear|Bufalino Boomberino|Los Tacoritas|Lovin Rose|Fragola La La La|Esok Goala|Noo my Examen|Noo my Resume|Abyssaloco|Coco and Mango|Tang Tang Keletang|La Taco Combinasion|Dug dug dug|Ketupat Kepat|Tictac Sahur|Boo Boo Rocket|La Romantic Grande|La Lucky Grande|Orcaledon|Swaggy Bros|Jacko Jakat|Tosto Dino|Los Tangcitos|Gym Bros|Ketchuru and Musturu|Rico Dinero|Jolly Jolly Sahur|Gold Gold Gold|Lavadorito Spinito|Orbi Mochi|Money Money Bros|Scorpino Coasterino|Nachorilla|Chicli Chicla|Nacho Spyder|La Anniversary Grande|Rosetti Tualetti|Garama and Madundung|Pretzo Robo|La Easter Grande|Steakini Fattini|Caylusaurus|Hopilikalika Hopilikalako|Los Tictacs|Cloverat Clapat|La Summer Grande|Spaghetti Tualetti|Spinny Bros|Grabatron|Pop Pop Petalini|Spooky Spooky Sahur|Tang Bros|Quackini Snackini|Queen Bee|Ventoliero Pavonero|Guest 666|Festive 67|Panda Popanda|Gorillo Subwoofero|Examen Bros|Rubrikiko|Los Spaghettis|Sammyni Fattini|Capitano Americano|Rubiko and Kubiko|Candini Fluffini|La Ginger Sekolah|Los Chillis|Los Hackers|Ginger Gerat|La Craft Machine|X-Mas Spirit|Bird Bros|Cangurato Gelato|Cobra Gelato|Spooky and Pumpky|Boppin Bunny|Tirilikalika Tirilikalako|Nacho Bros|Lavamanta|S'more Serat|Gold and Diamond|Scorpi Inferni|Yetimatic|Sammyni Truckini|Duggy Bros|La Food Combinasion|Flying Dutchman|Tic Bros|Los Admins|La Fuse Machine|La Secret Combinasion|Sammyni Spookyni|La Casa Boo|Fragrama and Chocrama|Cash or Card|Bearito Cabinito|Papafrito|Spooketti Tualetti|Los Sekolahs|Scorpi Bros|Sammyni Cakini|Foxini Lanternini|Popcuru and Fizzuru|Fishino Clownino|Lionello Casarello|Pancake and Syrup|Ball Bros|Reinito Sleighito|Fortunu and Cashuru|Los Amigos|Pizza and Ranch|Burguro and Fryuro|Scarino Crowino|Cooki and Milki|Ketupat Bros|Machine Bros|Los Secret Combinasionas|Antonio|Capitano Moby|La Breakfast Combinasion|Rosey and Teddy|Bunny and Eggy|Bumbatron|Venuspino|Jelly Moby|Cerberus|Celestial Pegasus|Puppetmaster|Sammyni Bros|Medusini and Demonini|Hydra Bunny|Elefanto Frigo|Cola Cat|Kalika Bros|Jolly Moby|La Supreme Combinasion|Digi Narwhal|Kraken|Cabin Bros|Arcadragon|Orchidox|Hydra Serpent|Love Love Bear|Moby Bros|Scary Bros|Kitsune|Dragon Cannelloni|Arca Bros|Draculino|Signore Carapace|Hydra Dragon Cannelloni|Polaroidini|Dragon Skeletonini|Dragon Gingerini|Plant Bros|Dragon Aquanini|Griffin|Los Dragons|Phoenix|Krampus"
+
+local AllowedSecretsList = {}
+local AllowedLookup = {}
+for item in string.gmatch(PackedSecrets, "([^|]+)") do
+    table.insert(AllowedSecretsList, item)
+    AllowedLookup[string.lower(item)] = item
+end
+
+local MutationStyles = {
+    { key = "rainbow", tag = "RAINBOW", color = Color3.fromRGB(244, 114, 182), isRainbow = true },
+    { key = "diamond", tag = "DIAMOND", color = Color3.fromRGB(56, 189, 248) },
+    { key = "gold", tag = "GOLD", color = Color3.fromRGB(250, 204, 21) },
+    { key = "bloodrot", tag = "BLOOD", color = Color3.fromRGB(248, 113, 113) },
+    { key = "lava", tag = "LAVA", color = Color3.fromRGB(251, 146, 60) },
+    { key = "galaxy", tag = "GALAXY", color = Color3.fromRGB(168, 85, 247) },
+    { key = "yin yang", tag = "YIN YANG", color = Color3.fromRGB(226, 232, 240) },
+    { key = "radioactive", tag = "RAD", color = Color3.fromRGB(74, 222, 128) },
+    { key = "spooky", tag = "SPOOKY", color = Color3.fromRGB(192, 132, 252) },
+    { key = "extinct", tag = "EXTINCT", color = Color3.fromRGB(248, 113, 113) },
+    { key = "festive", tag = "FESTIVE", color = Color3.fromRGB(52, 211, 153) },
+    { key = "jolly", tag = "JOLLY", color = Color3.fromRGB(251, 113, 133) },
+    { key = "candy", tag = "CANDY", color = Color3.fromRGB(244, 114, 182) }
+}
+
+local DevLookup = {}
+for idx, devName in ipairs(DefaultConfig.DeveloperList) do
+    DevLookup[string.lower(devName)] = true
+end
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+
+local function GetGuiParent()
+    local ok, parent = pcall(function()
+        return (gethui and gethui()) or CoreGui
+    end)
+    return (ok and parent) or LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local OldGui = GetGuiParent():FindFirstChild("OhioNotifierUI")
+if OldGui then OldGui:Destroy() end
+
+local function TweenObj(obj, timeSec, props)
+    local tw = TweenService:Create(obj, TweenInfo.new(timeSec, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props)
+    tw:Play()
+    return tw
+end
+
+-- 3D ТИТУЛ DEVELOPER + АУРА + СНЕГ ПОД НОГАМИ
+local function AttachDeveloperEffects(player)
+    if not DevLookup[string.lower(player.Name)] then return end
+
+    local function OnCharacter(char)
+        local head = char:WaitForChild("Head", 5)
+        local hrp = char:WaitForChild("HumanoidRootPart", 5)
+        if not head or not hrp then return end
+
+        if head:FindFirstChild("OhioDevTag") then head.OhioDevTag:Destroy() end
+        if char:FindFirstChild("OhioDevAura") then char.OhioDevAura:Destroy() end
+        if hrp:FindFirstChild("OhioDevSnow") then hrp.OhioDevSnow:Destroy() end
+
+        local bb = Instance.new("BillboardGui")
+        bb.Name = "OhioDevTag"
+        bb.Size = UDim2.new(0, 185, 0, 38)
+        bb.StudsOffset = Vector3.new(0, 2.7, 0)
+        bb.AlwaysOnTop = true
+        bb.Adornee = head
+        bb.Parent = head
+
+        local pill = Instance.new("Frame")
+        pill.Size = UDim2.new(1, -16, 0, 26)
+        pill.Position = UDim2.new(0, 8, 0.5, -13)
+        pill.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+        pill.BackgroundTransparency = 0.12
+        pill.BorderSizePixel = 0
+        pill.Parent = bb
+        Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
+
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(250, 204, 21)
+        stroke.Thickness = 1.6
+        stroke.Parent = pill
+
+        local txt = Instance.new("TextLabel")
+        txt.Size = UDim2.new(1, 0, 1, 0)
+        txt.BackgroundTransparency = 1
+        txt.Text = "DEVELOPER"
+        txt.Font = Enum.Font.GothamBlack
+        txt.TextSize = 13
+        txt.TextColor3 = Color3.fromRGB(250, 204, 21)
+        txt.Parent = pill
+
+        local grad = Instance.new("UIGradient")
+        grad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(250, 204, 21)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 189, 248))
+        })
+        grad.Parent = txt
+
+        local hl = Instance.new("Highlight")
+        hl.Name = "OhioDevAura"
+        hl.FillColor = Color3.fromRGB(56, 189, 248)
+        hl.FillTransparency = 0.85
+        hl.OutlineColor = Color3.fromRGB(250, 204, 21)
+        hl.OutlineTransparency = 0.25
+        hl.Parent = char
+
+        local emitter = Instance.new("ParticleEmitter")
+        emitter.Name = "OhioDevSnow"
+        emitter.Texture = "rbxassetid://243098098"
+        emitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(125, 211, 252))
+        emitter.Size = NumberSequence.new(0.28, 0.05)
+        emitter.Transparency = NumberSequence.new(0.1, 1)
+        emitter.Lifetime = NumberRange.new(1.1, 1.8)
+        emitter.Rate = 24
+        emitter.Speed = NumberRange.new(1.5, 3.5)
+        emitter.SpreadAngle = Vector2.new(180, 180)
+        emitter.Acceleration = Vector3.new(0, -4, 0)
+        emitter.Parent = hrp
+
+        task.spawn(function()
+            local rot = 0
+            while bb and bb.Parent do
+                rot = (rot + 4) % 360
+                grad.Rotation = rot
+                task.wait(0.03)
+            end
+        end)
+    end
+
+    if player.Character then task.spawn(OnCharacter, player.Character) end
+    player.CharacterAdded:Connect(OnCharacter)
+end
 for idx, plr in ipairs(Players:GetPlayers()) do AttachDeveloperEffects(plr) end
 Players.PlayerAdded:Connect(AttachDeveloperEffects)
 local DefaultSnowDensity = { label = "Snow Density: Medium", delay = 0.14, batch = 2 }
