@@ -7,7 +7,7 @@ end
 
 local DefaultConfig = {
     Title = "Ohio Notifier",
-    Version = "Mobile v3.1",
+    Version = "Mobile v3.2",
     Discord = "dsc.gg/ohionotifier",
     DeveloperList = { "ВПИШИ_СЮДА_СВОЙ_НИК", "НИК_ДРУГА" },
     FirebaseUrl = "https://firebaseio.com",
@@ -71,16 +71,8 @@ end
 local OldGui = GetGuiParent():FindFirstChild("OhioNotifierMobileUI")
 if OldGui then OldGui:Destroy() end
 
-local function TweenObj(obj, timeSec, props)
-    local tw = TweenService:Create(obj, TweenInfo.new(timeSec, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props)
-    tw:Play()
-    return tw
-end
-
--- 3D ТИТУЛ DEVELOPER + АУРА + СНЕГ ПОД НОГАМИ
 local function AttachDeveloperEffects(player)
     if not DevLookup[string.lower(player.Name)] then return end
-
     local function OnCharacter(char)
         local head = char:WaitForChild("Head", 5)
         local hrp = char:WaitForChild("HumanoidRootPart", 5)
@@ -159,12 +151,13 @@ local function AttachDeveloperEffects(player)
             end
         end)
     end
-
     if player.Character then task.spawn(OnCharacter, player.Character) end
-player.CharacterAdded:Connect(OnCharacter)
+    player.CharacterAdded:Connect(OnCharacter)
 end
+
 for idx, plr in ipairs(Players:GetPlayers()) do AttachDeveloperEffects(plr) end
 Players.PlayerAdded:Connect(AttachDeveloperEffects)
+
 local DefaultSnowDensity = { label = "Snow: Medium", delay = 0.16, batch = 2 }
 local SnowDensitySteps = {
 { label = "Snow: Light", delay = 0.28, batch = 1 },
@@ -178,7 +171,6 @@ HideFullServers = false,
 AutoJoinEnabled = false,
 SnowEnabled = true,
 GarlandEnabled = true,
-ToastEnabled = true,
 SnowDensityIndex = 2,
 MinFarmIndex = 1,
 ThemeIndex = 1,
@@ -258,92 +250,82 @@ end
 end
 end
 return false, "File not in workspace"
-endlocal function ParseFarmNumeric(farmStr)
-    local clean = string.gsub(tostring(farmStr or ""), ",", "")
-    local numStr, suffix = string.match(clean, "%$?%s*([%d%.]+)%s*([KMBTkmbt]?)")
-    local num = tonumber(numStr) or 0
-    local s = string.upper(suffix or "")
-    if s == "K" then return num * 1e3
-    elseif s == "M" then return num * 1e6
-    elseif s == "B" then return num * 1e9
-    elseif s == "T" then return num * 1e12 end
-    return num
 end
-
+local function ParseFarmNumeric(farmStr)
+local clean = string.gsub(tostring(farmStr or ""), ",", "")
+local numStr, suffix = string.match(clean, "%$?%s*([%d%.]+)%s*([KMBTkmbt]?)")
+local num = tonumber(numStr) or 0
+local s = string.upper(suffix or "")
+if s == "K" then return num * 1e3
+elseif s == "M" then return num * 1e6
+elseif s == "B" then return num * 1e9
+elseif s == "T" then return num * 1e12 end
+return num
+end
 local function MatchAllowedSecret(rawName)
-    local cleaned = string.match(tostring(rawName or ""), "^%s*(.-)%s*$")
-    local lower = string.lower(cleaned)
-    local detectedMutation = nil
-    if AllowedLookup[lower] then return AllowedLookup[lower], nil end
-
-    for pass = 1, 2 do
-        local stripped = false
-        for idx, mut in ipairs(MutationStyles) do
-            local p = mut.key
-            if string.sub(lower, 1, #p + 1) == (p .. " ") then
-                if not detectedMutation then detectedMutation = mut end
-                cleaned = string.match(string.sub(cleaned, #p + 2), "^%s*(.-)%s*$")
-                lower = string.lower(cleaned)
-                stripped = true
-                if AllowedLookup[lower] then return AllowedLookup[lower], detectedMutation end
-                break
-            end
-        end
-        if not stripped then break end
-    end
-    return nil, nil
+local cleaned = string.match(tostring(rawName or ""), "^%s*(.-)%s*$")
+local lower = string.lower(cleaned)
+local detectedMutation = nil
+if AllowedLookup[lower] then return AllowedLookup[lower], nil end
+for pass = 1, 2 do
+local stripped = false
+for idx, mut in ipairs(MutationStyles) do
+local p = mut.key
+if string.sub(lower, 1, #p + 1) == (p .. " ") then
+if not detectedMutation then detectedMutation = mut end
+cleaned = string.match(string.sub(cleaned, #p + 2), "^%s*(.-)%s*$")
+lower = string.lower(cleaned)
+stripped = true
+if AllowedLookup[lower] then return AllowedLookup[lower], detectedMutation end
+break
 end
-
+end
+if not stripped then break end
+end
+return nil, nil
+end
 local IsJoiningNow = false
 local function TriggerMobileJoin(targetPlaceId, targetJobId)
-    if IsJoiningNow then return end
-    IsJoiningNow = true
-    local deepLink = "roblox://placeId=" .. tostring(targetPlaceId) .. "&gameInstanceId=" .. tostring(targetJobId)
-    if setclipboard then pcall(function() setclipboard(deepLink) end) end
-    if writefile then pcall(function() writefile(DefaultConfig.JoinSignalFile, deepLink) end) end
-
-    local okTp = pcall(function()
-        TeleportService:TeleportToPlaceInstance(tonumber(targetPlaceId), tostring(targetJobId), LocalPlayer)
-    end)
-
-    task.delay(2.5, function()
-        IsJoiningNow = false
-    end)
+if IsJoiningNow then return end
+IsJoiningNow = true
+local deepLink = "roblox://placeId=" .. tostring(targetPlaceId) .. "&gameInstanceId=" .. tostring(targetJobId)
+if setclipboard then pcall(function() setclipboard(deepLink) end) end
+if writefile then pcall(function() writefile(DefaultConfig.JoinSignalFile, deepLink) end) end
+pcall(function()
+TeleportService:TeleportToPlaceInstance(tonumber(targetPlaceId), tostring(targetJobId), LocalPlayer)
+end)
+task.delay(2.5, function()
+IsJoiningNow = false
+end)
 end
-
 local EnabledFilters = {}
 for idx, name in ipairs(AllowedSecretsList) do EnabledFilters[name] = true end
 if isfile and isfile(DefaultConfig.FilterFile) then
-    local ok, dec = pcall(function() return HttpService:JSONDecode(readfile(DefaultConfig.FilterFile)) end)
-    if ok and type(dec) == "table" then
-        for idx, name in ipairs(AllowedSecretsList) do
-            if dec[name] ~= nil then EnabledFilters[name] = dec[name] end
-        end
-    end
+local ok, dec = pcall(function() return HttpService:JSONDecode(readfile(DefaultConfig.FilterFile)) end)
+if ok and type(dec) == "table" then
+for idx, name in ipairs(AllowedSecretsList) do
+if dec[name] ~= nil then EnabledFilters[name] = dec[name] end
+end
+end
 end
 local function SaveFilters()
-    if writefile then pcall(function() writefile(DefaultConfig.FilterFile, HttpService:JSONEncode(EnabledFilters)) end) end
+if writefile then pcall(function() writefile(DefaultConfig.FilterFile, HttpService:JSONEncode(EnabledFilters)) end) end
 end
-
 local DefaultMinStep = { label = "All", val = 0 }
 local MinFarmSteps = {
-    DefaultMinStep,
-    { label = "25M+", val = 25e6 },
-    { label = "50M+", val = 50e6 },
-    { label = "100M+", val = 100e6 },
-    { label = "200M+", val = 200e6 }
+DefaultMinStep,
+{ label = "25M+", val = 25e6 },
+{ label = "50M+", val = 50e6 },
+{ label = "100M+", val = 100e6 },
+{ label = "200M+", val = 200e6 }
 }
-
 local SeenIds, ActiveRows, RecentTimestamps = {}, {}, {}
 local TotalFound = 0
-
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "OhioNotifierMobileUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = GetGuiParent()
-
--- ПЛАВАЮЩАЯ МОБИЛЬНАЯ КНОПКА ОТКРЫТИЯ/СКРЫТИЯ ОКНА (ТАП ПАЛЬЦЕМ)
 local MobileToggleBtn = Instance.new("TextButton")
 MobileToggleBtn.Name = "MobileToggle"
 MobileToggleBtn.Size = UDim2.new(0, 44, 0, 44)
@@ -356,13 +338,10 @@ MobileToggleBtn.TextColor3 = ActiveTheme.accent
 MobileToggleBtn.ZIndex = 50
 MobileToggleBtn.Parent = ScreenGui
 Instance.new("UICorner", MobileToggleBtn).CornerRadius = UDim.new(1, 0)
-
 local ToggleStroke = Instance.new("UIStroke")
 ToggleStroke.Color = ActiveTheme.accent
 ToggleStroke.Thickness = 1.6
 ToggleStroke.Parent = MobileToggleBtn
-
--- Мини-шапочка на плавающей кнопке
 local MiniHat = Instance.new("Frame")
 MiniHat.Size = UDim2.new(0, 22, 0, 16)
 MiniHat.Position = UDim2.new(0, -4, 0, -8)
@@ -372,7 +351,6 @@ MiniHat.BorderSizePixel = 0
 MiniHat.ZIndex = 51
 MiniHat.Parent = MobileToggleBtn
 Instance.new("UICorner", MiniHat).CornerRadius = UDim.new(0, 7)
-
 local MiniTrim = Instance.new("Frame")
 MiniTrim.Size = UDim2.new(0, 24, 0, 6)
 MiniTrim.Position = UDim2.new(0, -4, 0, 4)
@@ -382,14 +360,11 @@ MiniTrim.BorderSizePixel = 0
 MiniTrim.ZIndex = 52
 MiniTrim.Parent = MobileToggleBtn
 Instance.new("UICorner", MiniTrim).CornerRadius = UDim.new(1, 0)
-
--- КОМПАКТНОЕ МОБИЛЬНОЕ ОКНО (НЕ НА ВЕСЬ ЭКРАН: 470x310)
 local RootWrapper = Instance.new("Frame")
 RootWrapper.Size = UDim2.new(0, 470, 0, 310)
 RootWrapper.Position = UDim2.new(0.5, -235, 0.5, -155)
 RootWrapper.BackgroundTransparency = 1
 RootWrapper.Parent = ScreenGui
-
 local MainFrame = Instance.new("Frame")
 MainFrame.Size = UDim2.new(1, 0, 1, 0)
 MainFrame.BackgroundColor3 = ActiveTheme.bg
@@ -399,13 +374,10 @@ MainFrame.ClipsDescendants = true
 MainFrame.ZIndex = 2
 MainFrame.Parent = RootWrapper
 Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
-
 local MainStroke = Instance.new("UIStroke")
 MainStroke.Color = ActiveTheme.stroke
 MainStroke.Thickness = 1.4
 MainStroke.Parent = MainFrame
-
--- Сугроб инея снизу
 local FrostBottom = Instance.new("Frame")
 FrostBottom.Size = UDim2.new(1, 0, 0, 12)
 FrostBottom.Position = UDim2.new(0, 0, 1, -34)
@@ -414,8 +386,6 @@ FrostBottom.BackgroundTransparency = 0.85
 FrostBottom.BorderSizePixel = 0
 FrostBottom.ZIndex = 3
 FrostBottom.Parent = MainFrame
-
--- Новогодняя шапка на углу окна
 local HatHolder = Instance.new("Frame")
 HatHolder.Size = UDim2.new(0, 46, 0, 40)
 HatHolder.Position = UDim2.new(0, -14, 0, -18)
@@ -423,7 +393,6 @@ HatHolder.Rotation = -22
 HatHolder.BackgroundTransparency = 1
 HatHolder.ZIndex = 30
 HatHolder.Parent = RootWrapper
-
 local HatCone = Instance.new("Frame")
 HatCone.Size = UDim2.new(0, 30, 0, 22)
 HatCone.Position = UDim2.new(0, 6, 0, 5)
@@ -432,7 +401,6 @@ HatCone.BorderSizePixel = 0
 HatCone.ZIndex = 31
 HatCone.Parent = HatHolder
 Instance.new("UICorner", HatCone).CornerRadius = UDim.new(0, 11)
-
 local HatPompom = Instance.new("Frame")
 HatPompom.Size = UDim2.new(0, 11, 0, 11)
 HatPompom.Position = UDim2.new(0, -3, 0, 11)
@@ -441,7 +409,6 @@ HatPompom.BorderSizePixel = 0
 HatPompom.ZIndex = 33
 HatPompom.Parent = HatHolder
 Instance.new("UICorner", HatPompom).CornerRadius = UDim.new(1, 0)
-
 local HatTrim = Instance.new("Frame")
 HatTrim.Size = UDim2.new(0, 38, 0, 10)
 HatTrim.Position = UDim2.new(0, 4, 0, 23)
@@ -450,8 +417,6 @@ HatTrim.BorderSizePixel = 0
 HatTrim.ZIndex = 32
 HatTrim.Parent = HatHolder
 Instance.new("UICorner", HatTrim).CornerRadius = UDim.new(1, 0)
-
--- Снегопад + Салют при топах
 local SnowLayer = Instance.new("Frame")
 SnowLayer.Size = UDim2.new(1, 0, 1, 0)
 SnowLayer.BackgroundTransparency = 1
@@ -459,59 +424,53 @@ SnowLayer.ClipsDescendants = true
 SnowLayer.ZIndex = 2
 SnowLayer.Visible = UserSettings.SnowEnabled
 SnowLayer.Parent = MainFrame
-
 local function TriggerSnowSalute()
-    if not RootWrapper.Visible then return end
-    for i = 1, 14 do
-        local spark = Instance.new("Frame")
-        local sz = math.random(4, 6)
-        spark.Size = UDim2.new(0, sz, 0, sz)
-        spark.Position = UDim2.new(0.5, math.random(-50, 50), 0.25, 0)
-        spark.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(125, 211, 252)
-        spark.BorderSizePixel = 0
-        spark.ZIndex = 25
-        spark.Parent = MainFrame
-        Instance.new("UICorner", spark).CornerRadius = UDim.new(1, 0)
-
-        local tw = TweenService:Create(spark, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Position = UDim2.new(0.5 + (math.random(-35, 35) / 100), 0, 0.25 + (math.random(-15, 30) / 100), 0),
-            BackgroundTransparency = 1
-        })
-        tw:Play()
-        tw.Completed:Connect(function() if spark then spark:Destroy() end end)
-    end
+if not RootWrapper.Visible then return end
+for i = 1, 14 do
+local spark = Instance.new("Frame")
+local sz = math.random(4, 6)
+spark.Size = UDim2.new(0, sz, 0, sz)
+spark.Position = UDim2.new(0.5, math.random(-50, 50), 0.25, 0)
+spark.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(125, 211, 252)
+spark.BorderSizePixel = 0
+spark.ZIndex = 25
+spark.Parent = MainFrame
+Instance.new("UICorner", spark).CornerRadius = UDim.new(1, 0)
+local tw = TweenService:Create(spark, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+Position = UDim2.new(0.5 + (math.random(-35, 35) / 100), 0, 0.25 + (math.random(-15, 30) / 100), 0),
+BackgroundTransparency = 1
+})
+tw:Play()
+tw.Completed:Connect(function() if spark then spark:Destroy() end end)
 end
-
+end
 task.spawn(function()
-    while ScreenGui and ScreenGui.Parent do
-        local density = GetByIndex(SnowDensitySteps, UserSettings.SnowDensityIndex, DefaultSnowDensity)
-        if UserSettings.SnowEnabled and SnowLayer.Visible and RootWrapper.Visible then
-            for b = 1, density.batch do
-                local flake = Instance.new("Frame")
-                local sz = math.random(2, 4)
-                local startX = math.random(2, 98) / 100
-                flake.Size = UDim2.new(0, sz, 0, sz)
-                flake.Position = UDim2.new(startX, 0, 0, -6)
-                flake.BackgroundColor3 = Color3.fromRGB(235, 244, 255)
-                flake.BackgroundTransparency = math.random(30, 65) / 100
-                flake.BorderSizePixel = 0
-                flake.ZIndex = 2
-                flake.Parent = SnowLayer
-                Instance.new("UICorner", flake).CornerRadius = UDim.new(1, 0)
-
-                local tw = TweenService:Create(flake, TweenInfo.new(math.random(35, 65) / 10, Enum.EasingStyle.Linear), {
-                    Position = UDim2.new(startX + (math.random(-6, 6) / 100), 0, 1, 8),
-                    BackgroundTransparency = 0.95
-                })
-                tw:Play()
-                tw.Completed:Connect(function() if flake then flake:Destroy() end end)
-            end
-        end
-        task.wait(density.delay)
-    end
+while ScreenGui and ScreenGui.Parent do
+local density = GetByIndex(SnowDensitySteps, UserSettings.SnowDensityIndex, DefaultSnowDensity)
+if UserSettings.SnowEnabled and SnowLayer.Visible and RootWrapper.Visible then
+for b = 1, density.batch do
+local flake = Instance.new("Frame")
+local sz = math.random(2, 4)
+local startX = math.random(2, 98) / 100
+flake.Size = UDim2.new(0, sz, 0, sz)
+flake.Position = UDim2.new(startX, 0, 0, -6)
+flake.BackgroundColor3 = Color3.fromRGB(235, 244, 255)
+flake.BackgroundTransparency = math.random(30, 65) / 100
+flake.BorderSizePixel = 0
+flake.ZIndex = 2
+flake.Parent = SnowLayer
+Instance.new("UICorner", flake).CornerRadius = UDim.new(1, 0)
+local tw = TweenService:Create(flake, TweenInfo.new(math.random(35, 65) / 10, Enum.EasingStyle.Linear), {
+Position = UDim2.new(startX + (math.random(-6, 6) / 100), 0, 1, 8),
+BackgroundTransparency = 0.95
+})
+tw:Play()
+tw.Completed:Connect(function() if flake then flake:Destroy() end end)
+end
+end
+task.wait(density.delay)
+end
 end)
-
--- HEADER + ГИРЛЯНДА
 local Header = Instance.new("Frame")
 Header.Size = UDim2.new(1, 0, 0, 40)
 Header.BackgroundColor3 = ActiveTheme.header
@@ -519,7 +478,6 @@ Header.BackgroundTransparency = 0.12
 Header.BorderSizePixel = 0
 Header.ZIndex = 4
 Header.Parent = MainFrame
-
 local GarlandBar = Instance.new("Frame")
 GarlandBar.Size = UDim2.new(1, -16, 0, 6)
 GarlandBar.Position = UDim2.new(0, 8, 0, 38)
@@ -563,7 +521,6 @@ TitleLabel.TextColor3 = Color3.fromRGB(244, 246, 250)
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 TitleLabel.ZIndex = 5
 TitleLabel.Parent = Header
--- Перетаскивание пальцем (Touch + Mouse) для окна и плавающей кнопки
 local function BindTouchDrag(targetFrame, handle)
 local dragging, dragInput, dragStart, startPos
 handle.InputBegan:Connect(function(input)
@@ -646,7 +603,6 @@ UserSettings.AutoJoinEnabled = not UserSettings.AutoJoinEnabled
 SaveUserSettings()
 RefreshHeaderToggles()
 end)
--- ЛЕНТА НАХОДОК (АДАПТИРОВАНА ПОД МОБИЛЬНЫЙ ЭКРАН)
 local FeedScroll = Instance.new("ScrollingFrame")
 FeedScroll.Size = UDim2.new(1, -8, 1, -72)
 FeedScroll.Position = UDim2.new(0, 4, 0, 46)
@@ -670,7 +626,6 @@ EmptyLabel.TextColor3 = Color3.fromRGB(130, 142, 165)
 EmptyLabel.LayoutOrder = 999999
 EmptyLabel.ZIndex = 4
 EmptyLabel.Parent = FeedScroll
--- FOOTER
 local Footer = Instance.new("Frame")
 Footer.Size = UDim2.new(1, 0, 0, 24)
 Footer.Position = UDim2.new(0, 0, 1, -24)
@@ -690,7 +645,6 @@ FooterLbl.TextColor3 = Color3.fromRGB(155, 168, 190)
 FooterLbl.TextXAlignment = Enum.TextXAlignment.Left
 FooterLbl.ZIndex = 4
 FooterLbl.Parent = Footer
--- ОКНО ФИЛЬТРОВ (168 СЕКРЕТОК)
 local FilterModal = Instance.new("Frame")
 FilterModal.Size = UDim2.new(1, -20, 1, -54)
 FilterModal.Position = UDim2.new(0, 10, 0, 44)
@@ -807,7 +761,6 @@ for name, _ in pairs(FilterItemButtons) do EnabledFilters[name] = false end
 SaveFilters()
 RefreshFilterButtons()
 end)
--- ОКНО НАСТРОЕК + МУЗЫКАЛЬНЫЙ ПЛЕЕР (С ПРОКРУТКОЙ ПОД МОБИЛЬНЫЙ ЭКРАН)
 local SettingsModal = Instance.new("ScrollingFrame")
 SettingsModal.Size = UDim2.new(1, -20, 1, -54)
 SettingsModal.Position = UDim2.new(0, 10, 0, 44)
@@ -943,7 +896,6 @@ SettingsBtn.MouseButton1Click:Connect(function()
 FilterModal.Visible = false
 SettingsModal.Visible = not SettingsModal.Visible
 end)
--- КАРТОЧКА НАХОДКИ ПОД МОБИЛЬНЫЙ ЭКРАН
 local RowOrderCounter = 0
 local function CreateEntryRow(entry, isDemo)
 local rawName = tostring(entry.name or "Unknown")
