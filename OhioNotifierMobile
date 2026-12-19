@@ -1,0 +1,1074 @@
+local function GetByIndex(tbl, idx, fallback)
+    for i, v in ipairs(tbl) do
+        if i == idx then return v end
+    end
+    return fallback
+end
+
+local DefaultConfig = {
+    Title = "Ohio Notifier",
+    Version = "Mobile v3.1",
+    Discord = "dsc.gg/ohionotifier",
+    DeveloperList = { "ВПИШИ_СЮДА_СВОЙ_НИК", "НИК_ДРУГА" },
+    FirebaseUrl = "https://firebaseio.com",
+    FilterFile = "ohionotifierfilters.json",
+    SettingsFile = "ohionotifiersettings.json",
+    JoinSignalFile = "ohiojointarget.txt",
+    CustomSoundFiles = { "ohioalert.mp3", "ohioalert.ogg", "ohioalert.wav" },
+    FallbackSoundId = "rbxassetid://4590657391",
+    MaxRows = 45,
+    PollRate = 0.4,
+    MaxEntryAge = 120
+}
+
+local PackedSecrets = "Los 25|Conetto Morsetto|La Grande Combinasion|Noobini Bros|Futbolini Skatini|Tacorillo Crocodillo|Pogo Pogo Penguin|Mariachi Corazoni|Swag Soda|Noo my Heart|Spooky Kart|Noo my Gold|Los 67|Bacuru and Egguru|Chimnino|Gattino Hydrantino|Money Money Cat|Chicleteira Noelteira|Nuclearo Dinossauro|Los Combinasionas|Bananito|Coco and Mallo|Chicleteira Surfeiteira|Baskito|Los Sweethearts|Tacorita Bicicleta|Motorino Bumbino|Camera Ramena|Spinny Hammy|Las Sis|Chicleteira Cupideira|DJ Panda|Girafini Raftini|Deputy Leopard|Los Planitos|Snailo Clovero|Chicleteira Champeona|Peschito Machito|Los Hotspotsitos|Los Spooky Combinasionas|Los Jolly Combinasionas|Frullato Framingo|Cigno Fulgoro|Churrito Bunnito|Money Money Puggy|Qamar Camelamp|Capitano Gullini|Celularcini Viciosini|Bat-in-the-Box|Los Fruits|Los Candies|La Extinct Grande|Balloon Baboon|Los Bros|La Spooky Grande|Fang Fang Draculang|Chillin Chili|Chipso and Queso|Money Money Reindeer|Mieteteira Bicicleteira|Tuff Toucan|Tacoturbo Tacorito|Oni Oni Panda|Ranito Pepito|Tralaledon|Globa Steppa|Gobblino Uniciclino|Noodle Noodle Poodle|Los Puggies|W or L|Los Cupids|La Jolly Grande|Los Mariachis|Sand Sand Sand|Esok Sekolah|Los Primos|Puffino Builderino|Pum Pum Pum|Eviledon|Tang Tang Krampulang|Honey Honey Bear|Bufalino Boomberino|Los Tacoritas|Lovin Rose|Fragola La La La|Esok Goala|Noo my Examen|Noo my Resume|Abyssaloco|Coco and Mango|Tang Tang Keletang|La Taco Combinasion|Dug dug dug|Ketupat Kepat|Tictac Sahur|Boo Boo Rocket|La Romantic Grande|La Lucky Grande|Orcaledon|Swaggy Bros|Jacko Jakat|Tosto Dino|Los Tangcitos|Gym Bros|Ketchuru and Musturu|Rico Dinero|Jolly Jolly Sahur|Gold Gold Gold|Lavadorito Spinito|Orbi Mochi|Money Money Bros|Scorpino Coasterino|Nachorilla|Chicli Chicla|Nacho Spyder|La Anniversary Grande|Rosetti Tualetti|Garama and Madundung|Pretzo Robo|La Easter Grande|Steakini Fattini|Caylusaurus|Hopilikalika Hopilikalako|Los Tictacs|Cloverat Clapat|La Summer Grande|Spaghetti Tualetti|Spinny Bros|Grabatron|Pop Pop Petalini|Spooky Spooky Sahur|Tang Bros|Quackini Snackini|Queen Bee|Ventoliero Pavonero|Guest 666|Festive 67|Panda Popanda|Gorillo Subwoofero|Examen Bros|Rubrikiko|Los Spaghettis|Sammyni Fattini|Capitano Americano|Rubiko and Kubiko|Candini Fluffini|La Ginger Sekolah|Los Chillis|Los Hackers|Ginger Gerat|La Craft Machine|X-Mas Spirit|Bird Bros|Cangurato Gelato|Cobra Gelato|Spooky and Pumpky|Boppin Bunny|Tirilikalika Tirilikalako|Nacho Bros|Lavamanta|S'more Serat|Gold and Diamond|Scorpi Inferni|Yetimatic|Sammyni Truckini|Duggy Bros|La Food Combinasion|Flying Dutchman|Tic Bros|Los Admins|La Fuse Machine|La Secret Combinasion|Sammyni Spookyni|La Casa Boo|Fragrama and Chocrama|Cash or Card|Bearito Cabinito|Papafrito|Spooketti Tualetti|Los Sekolahs|Scorpi Bros|Sammyni Cakini|Foxini Lanternini|Popcuru and Fizzuru|Fishino Clownino|Lionello Casarello|Pancake and Syrup|Ball Bros|Reinito Sleighito|Fortunu and Cashuru|Los Amigos|Pizza and Ranch|Burguro and Fryuro|Scarino Crowino|Cooki and Milki|Ketupat Bros|Machine Bros|Los Secret Combinasionas|Antonio|Capitano Moby|La Breakfast Combinasion|Rosey and Teddy|Bunny and Eggy|Bumbatron|Venuspino|Jelly Moby|Cerberus|Celestial Pegasus|Puppetmaster|Sammyni Bros|Medusini and Demonini|Hydra Bunny|Elefanto Frigo|Cola Cat|Kalika Bros|Jolly Moby|La Supreme Combinasion|Digi Narwhal|Kraken|Cabin Bros|Arcadragon|Orchidox|Hydra Serpent|Love Love Bear|Moby Bros|Scary Bros|Kitsune|Dragon Cannelloni|Arca Bros|Draculino|Signore Carapace|Hydra Dragon Cannelloni|Polaroidini|Dragon Skeletonini|Dragon Gingerini|Plant Bros|Dragon Aquanini|Griffin|Los Dragons|Phoenix|Krampus"
+
+local AllowedSecretsList = {}
+local AllowedLookup = {}
+for item in string.gmatch(PackedSecrets, "([^|]+)") do
+    table.insert(AllowedSecretsList, item)
+    AllowedLookup[string.lower(item)] = item
+end
+
+local MutationStyles = {
+    { key = "rainbow", tag = "RAINBOW", color = Color3.fromRGB(244, 114, 182), isRainbow = true },
+    { key = "diamond", tag = "DIAMOND", color = Color3.fromRGB(56, 189, 248) },
+    { key = "gold", tag = "GOLD", color = Color3.fromRGB(250, 204, 21) },
+    { key = "bloodrot", tag = "BLOOD", color = Color3.fromRGB(248, 113, 113) },
+    { key = "lava", tag = "LAVA", color = Color3.fromRGB(251, 146, 60) },
+    { key = "galaxy", tag = "GALAXY", color = Color3.fromRGB(168, 85, 247) },
+    { key = "yin yang", tag = "YIN YANG", color = Color3.fromRGB(226, 232, 240) },
+    { key = "radioactive", tag = "RAD", color = Color3.fromRGB(74, 222, 128) },
+    { key = "spooky", tag = "SPOOKY", color = Color3.fromRGB(192, 132, 252) },
+    { key = "extinct", tag = "EXTINCT", color = Color3.fromRGB(248, 113, 113) },
+    { key = "festive", tag = "FESTIVE", color = Color3.fromRGB(52, 211, 153) },
+    { key = "jolly", tag = "JOLLY", color = Color3.fromRGB(251, 113, 133) },
+    { key = "candy", tag = "CANDY", color = Color3.fromRGB(244, 114, 182) }
+}
+
+local DevLookup = {}
+for idx, devName in ipairs(DefaultConfig.DeveloperList) do
+    DevLookup[string.lower(devName)] = true
+end
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local TeleportService = game:GetService("TeleportService")
+
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+
+local function GetGuiParent()
+    local ok, parent = pcall(function()
+        return (gethui and gethui()) or CoreGui
+    end)
+    return (ok and parent) or LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local OldGui = GetGuiParent():FindFirstChild("OhioNotifierMobileUI")
+if OldGui then OldGui:Destroy() end
+
+local function TweenObj(obj, timeSec, props)
+    local tw = TweenService:Create(obj, TweenInfo.new(timeSec, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props)
+    tw:Play()
+    return tw
+end
+
+-- 3D ТИТУЛ DEVELOPER + АУРА + СНЕГ ПОД НОГАМИ
+local function AttachDeveloperEffects(player)
+    if not DevLookup[string.lower(player.Name)] then return end
+
+    local function OnCharacter(char)
+        local head = char:WaitForChild("Head", 5)
+        local hrp = char:WaitForChild("HumanoidRootPart", 5)
+        if not head or not hrp then return end
+
+        if head:FindFirstChild("OhioDevTag") then head.OhioDevTag:Destroy() end
+        if char:FindFirstChild("OhioDevAura") then char.OhioDevAura:Destroy() end
+        if hrp:FindFirstChild("OhioDevSnow") then hrp.OhioDevSnow:Destroy() end
+
+        local bb = Instance.new("BillboardGui")
+        bb.Name = "OhioDevTag"
+        bb.Size = UDim2.new(0, 175, 0, 36)
+        bb.StudsOffset = Vector3.new(0, 2.7, 0)
+        bb.AlwaysOnTop = true
+        bb.Adornee = head
+        bb.Parent = head
+
+        local pill = Instance.new("Frame")
+        pill.Size = UDim2.new(1, -16, 0, 24)
+        pill.Position = UDim2.new(0, 8, 0.5, -12)
+        pill.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+        pill.BackgroundTransparency = 0.12
+        pill.BorderSizePixel = 0
+        pill.Parent = bb
+        Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
+
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(250, 204, 21)
+        stroke.Thickness = 1.5
+        stroke.Parent = pill
+
+        local txt = Instance.new("TextLabel")
+        txt.Size = UDim2.new(1, 0, 1, 0)
+        txt.BackgroundTransparency = 1
+        txt.Text = "DEVELOPER"
+        txt.Font = Enum.Font.GothamBlack
+        txt.TextSize = 12
+        txt.TextColor3 = Color3.fromRGB(250, 204, 21)
+        txt.Parent = pill
+
+        local grad = Instance.new("UIGradient")
+        grad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(250, 204, 21)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 189, 248))
+        })
+        grad.Parent = txt
+
+        local hl = Instance.new("Highlight")
+        hl.Name = "OhioDevAura"
+        hl.FillColor = Color3.fromRGB(56, 189, 248)
+        hl.FillTransparency = 0.85
+        hl.OutlineColor = Color3.fromRGB(250, 204, 21)
+        hl.OutlineTransparency = 0.25
+        hl.Parent = char
+
+        local emitter = Instance.new("ParticleEmitter")
+        emitter.Name = "OhioDevSnow"
+        emitter.Texture = "rbxassetid://243098098"
+        emitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(125, 211, 252))
+        emitter.Size = NumberSequence.new(0.28, 0.05)
+        emitter.Transparency = NumberSequence.new(0.1, 1)
+        emitter.Lifetime = NumberRange.new(1.1, 1.8)
+        emitter.Rate = 24
+        emitter.Speed = NumberRange.new(1.5, 3.5)
+        emitter.SpreadAngle = Vector2.new(180, 180)
+        emitter.Acceleration = Vector3.new(0, -4, 0)
+        emitter.Parent = hrp
+
+        task.spawn(function()
+            local rot = 0
+            while bb and bb.Parent do
+                rot = (rot + 4) % 360
+                grad.Rotation = rot
+                task.wait(0.03)
+            end
+        end)
+    end
+
+    if player.Character then task.spawn(OnCharacter, player.Character) end
+player.CharacterAdded:Connect(OnCharacter)
+end
+for idx, plr in ipairs(Players:GetPlayers()) do AttachDeveloperEffects(plr) end
+Players.PlayerAdded:Connect(AttachDeveloperEffects)
+local DefaultSnowDensity = { label = "Snow: Medium", delay = 0.16, batch = 2 }
+local SnowDensitySteps = {
+{ label = "Snow: Light", delay = 0.28, batch = 1 },
+DefaultSnowDensity,
+{ label = "Snow: Blizzard", delay = 0.09, batch = 3 }
+}
+local UserSettings = {
+FirebaseUrl = DefaultConfig.FirebaseUrl,
+SoundEnabled = true,
+HideFullServers = false,
+AutoJoinEnabled = false,
+SnowEnabled = true,
+GarlandEnabled = true,
+ToastEnabled = true,
+SnowDensityIndex = 2,
+MinFarmIndex = 1,
+ThemeIndex = 1,
+MusicFile = "music.mp3",
+MusicVolume = 50
+}
+local DefaultTheme = { name = "Winter Frost", bg = Color3.fromRGB(11, 13, 18), header = Color3.fromRGB(16, 20, 28), row = Color3.fromRGB(19, 23, 32), accent = Color3.fromRGB(56, 189, 248), accentDark = Color3.fromRGB(20, 44, 62), stroke = Color3.fromRGB(42, 54, 74) }
+local Themes = {
+DefaultTheme,
+{ name = "Obsidian Emerald", bg = Color3.fromRGB(12, 13, 16), header = Color3.fromRGB(18, 20, 25), row = Color3.fromRGB(21, 23, 29), accent = Color3.fromRGB(74, 222, 128), accentDark = Color3.fromRGB(24, 48, 36), stroke = Color3.fromRGB(44, 48, 58) },
+{ name = "New Year Gold", bg = Color3.fromRGB(15, 14, 13), header = Color3.fromRGB(23, 21, 18), row = Color3.fromRGB(28, 25, 21), accent = Color3.fromRGB(250, 204, 21), accentDark = Color3.fromRGB(54, 45, 18), stroke = Color3.fromRGB(62, 54, 38) }
+}
+if isfile and isfile(DefaultConfig.SettingsFile) then
+local ok, dec = pcall(function() return HttpService:JSONDecode(readfile(DefaultConfig.SettingsFile)) end)
+if ok and type(dec) == "table" then
+for k, v in pairs(dec) do
+if UserSettings[k] ~= nil then UserSettings[k] = v end
+end
+end
+end
+local function SaveUserSettings()
+if writefile then
+pcall(function() writefile(DefaultConfig.SettingsFile, HttpService:JSONEncode(UserSettings)) end)
+end
+end
+local ActiveTheme = GetByIndex(Themes, UserSettings.ThemeIndex, DefaultTheme)
+local AlertSound = Instance.new("Sound")
+AlertSound.Name = "OhioAlertSound"
+AlertSound.Volume = 1.0
+AlertSound.Parent = SoundService
+local MusicPlayerSound = Instance.new("Sound")
+MusicPlayerSound.Name = "OhioCustomMusic"
+MusicPlayerSound.Looped = true
+MusicPlayerSound.Volume = (UserSettings.MusicVolume or 50) / 100
+MusicPlayerSound.Parent = SoundService
+local function PlayAlertSound()
+if not UserSettings.SoundEnabled then return end
+local loader = getcustomasset or getsynasset
+local found = false
+if loader and isfile then
+for idx, fn in ipairs(DefaultConfig.CustomSoundFiles) do
+if isfile(fn) then
+local ok, uri = pcall(function() return loader(fn) end)
+if ok and uri and uri ~= "" then
+AlertSound.SoundId = uri
+found = true
+break
+end
+end
+end
+end
+if not found then AlertSound.SoundId = DefaultConfig.FallbackSoundId end
+pcall(function() AlertSound:Stop() AlertSound:Play() end)
+end
+local function PlayCustomTrack(fileName)
+local cleanName = string.match(tostring(fileName or ""), "^%s*(.-)%s*$")
+if cleanName == "" then return false, "Empty name" end
+if string.find(cleanName, "^rbxassetid://") or tonumber(cleanName) then
+local idStr = string.find(cleanName, "^rbxassetid://") and cleanName or ("rbxassetid://" .. cleanName)
+MusicPlayerSound.SoundId = idStr
+MusicPlayerSound.Volume = UserSettings.MusicVolume / 100
+MusicPlayerSound:Play()
+return true, "Playing ID"
+end
+local loader = getcustomasset or getsynasset
+if not (loader and isfile) then return false, "No getcustomasset" end
+local candidates = { cleanName, cleanName .. ".mp3", cleanName .. ".ogg", cleanName .. ".wav" }
+for idx, path in ipairs(candidates) do
+if isfile(path) then
+local ok, uri = pcall(function() return loader(path) end)
+if ok and uri and uri ~= "" then
+MusicPlayerSound.SoundId = uri
+MusicPlayerSound.Volume = UserSettings.MusicVolume / 100
+MusicPlayerSound:Play()
+return true, "Playing: " .. path
+end
+end
+end
+return false, "File not in workspace"
+endlocal function ParseFarmNumeric(farmStr)
+    local clean = string.gsub(tostring(farmStr or ""), ",", "")
+    local numStr, suffix = string.match(clean, "%$?%s*([%d%.]+)%s*([KMBTkmbt]?)")
+    local num = tonumber(numStr) or 0
+    local s = string.upper(suffix or "")
+    if s == "K" then return num * 1e3
+    elseif s == "M" then return num * 1e6
+    elseif s == "B" then return num * 1e9
+    elseif s == "T" then return num * 1e12 end
+    return num
+end
+
+local function MatchAllowedSecret(rawName)
+    local cleaned = string.match(tostring(rawName or ""), "^%s*(.-)%s*$")
+    local lower = string.lower(cleaned)
+    local detectedMutation = nil
+    if AllowedLookup[lower] then return AllowedLookup[lower], nil end
+
+    for pass = 1, 2 do
+        local stripped = false
+        for idx, mut in ipairs(MutationStyles) do
+            local p = mut.key
+            if string.sub(lower, 1, #p + 1) == (p .. " ") then
+                if not detectedMutation then detectedMutation = mut end
+                cleaned = string.match(string.sub(cleaned, #p + 2), "^%s*(.-)%s*$")
+                lower = string.lower(cleaned)
+                stripped = true
+                if AllowedLookup[lower] then return AllowedLookup[lower], detectedMutation end
+                break
+            end
+        end
+        if not stripped then break end
+    end
+    return nil, nil
+end
+
+local IsJoiningNow = false
+local function TriggerMobileJoin(targetPlaceId, targetJobId)
+    if IsJoiningNow then return end
+    IsJoiningNow = true
+    local deepLink = "roblox://placeId=" .. tostring(targetPlaceId) .. "&gameInstanceId=" .. tostring(targetJobId)
+    if setclipboard then pcall(function() setclipboard(deepLink) end) end
+    if writefile then pcall(function() writefile(DefaultConfig.JoinSignalFile, deepLink) end) end
+
+    local okTp = pcall(function()
+        TeleportService:TeleportToPlaceInstance(tonumber(targetPlaceId), tostring(targetJobId), LocalPlayer)
+    end)
+
+    task.delay(2.5, function()
+        IsJoiningNow = false
+    end)
+end
+
+local EnabledFilters = {}
+for idx, name in ipairs(AllowedSecretsList) do EnabledFilters[name] = true end
+if isfile and isfile(DefaultConfig.FilterFile) then
+    local ok, dec = pcall(function() return HttpService:JSONDecode(readfile(DefaultConfig.FilterFile)) end)
+    if ok and type(dec) == "table" then
+        for idx, name in ipairs(AllowedSecretsList) do
+            if dec[name] ~= nil then EnabledFilters[name] = dec[name] end
+        end
+    end
+end
+local function SaveFilters()
+    if writefile then pcall(function() writefile(DefaultConfig.FilterFile, HttpService:JSONEncode(EnabledFilters)) end) end
+end
+
+local DefaultMinStep = { label = "All", val = 0 }
+local MinFarmSteps = {
+    DefaultMinStep,
+    { label = "25M+", val = 25e6 },
+    { label = "50M+", val = 50e6 },
+    { label = "100M+", val = 100e6 },
+    { label = "200M+", val = 200e6 }
+}
+
+local SeenIds, ActiveRows, RecentTimestamps = {}, {}, {}
+local TotalFound = 0
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "OhioNotifierMobileUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = GetGuiParent()
+
+-- ПЛАВАЮЩАЯ МОБИЛЬНАЯ КНОПКА ОТКРЫТИЯ/СКРЫТИЯ ОКНА (ТАП ПАЛЬЦЕМ)
+local MobileToggleBtn = Instance.new("TextButton")
+MobileToggleBtn.Name = "MobileToggle"
+MobileToggleBtn.Size = UDim2.new(0, 44, 0, 44)
+MobileToggleBtn.Position = UDim2.new(0, 14, 0.22, 0)
+MobileToggleBtn.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+MobileToggleBtn.Text = "ON"
+MobileToggleBtn.Font = Enum.Font.GothamBlack
+MobileToggleBtn.TextSize = 14
+MobileToggleBtn.TextColor3 = ActiveTheme.accent
+MobileToggleBtn.ZIndex = 50
+MobileToggleBtn.Parent = ScreenGui
+Instance.new("UICorner", MobileToggleBtn).CornerRadius = UDim.new(1, 0)
+
+local ToggleStroke = Instance.new("UIStroke")
+ToggleStroke.Color = ActiveTheme.accent
+ToggleStroke.Thickness = 1.6
+ToggleStroke.Parent = MobileToggleBtn
+
+-- Мини-шапочка на плавающей кнопке
+local MiniHat = Instance.new("Frame")
+MiniHat.Size = UDim2.new(0, 22, 0, 16)
+MiniHat.Position = UDim2.new(0, -4, 0, -8)
+MiniHat.Rotation = -20
+MiniHat.BackgroundColor3 = Color3.fromRGB(225, 38, 56)
+MiniHat.BorderSizePixel = 0
+MiniHat.ZIndex = 51
+MiniHat.Parent = MobileToggleBtn
+Instance.new("UICorner", MiniHat).CornerRadius = UDim.new(0, 7)
+
+local MiniTrim = Instance.new("Frame")
+MiniTrim.Size = UDim2.new(0, 24, 0, 6)
+MiniTrim.Position = UDim2.new(0, -4, 0, 4)
+MiniTrim.Rotation = -20
+MiniTrim.BackgroundColor3 = Color3.fromRGB(248, 250, 255)
+MiniTrim.BorderSizePixel = 0
+MiniTrim.ZIndex = 52
+MiniTrim.Parent = MobileToggleBtn
+Instance.new("UICorner", MiniTrim).CornerRadius = UDim.new(1, 0)
+
+-- КОМПАКТНОЕ МОБИЛЬНОЕ ОКНО (НЕ НА ВЕСЬ ЭКРАН: 470x310)
+local RootWrapper = Instance.new("Frame")
+RootWrapper.Size = UDim2.new(0, 470, 0, 310)
+RootWrapper.Position = UDim2.new(0.5, -235, 0.5, -155)
+RootWrapper.BackgroundTransparency = 1
+RootWrapper.Parent = ScreenGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(1, 0, 1, 0)
+MainFrame.BackgroundColor3 = ActiveTheme.bg
+MainFrame.BackgroundTransparency = 0.04
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.ZIndex = 2
+MainFrame.Parent = RootWrapper
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = ActiveTheme.stroke
+MainStroke.Thickness = 1.4
+MainStroke.Parent = MainFrame
+
+-- Сугроб инея снизу
+local FrostBottom = Instance.new("Frame")
+FrostBottom.Size = UDim2.new(1, 0, 0, 12)
+FrostBottom.Position = UDim2.new(0, 0, 1, -34)
+FrostBottom.BackgroundColor3 = Color3.fromRGB(220, 240, 255)
+FrostBottom.BackgroundTransparency = 0.85
+FrostBottom.BorderSizePixel = 0
+FrostBottom.ZIndex = 3
+FrostBottom.Parent = MainFrame
+
+-- Новогодняя шапка на углу окна
+local HatHolder = Instance.new("Frame")
+HatHolder.Size = UDim2.new(0, 46, 0, 40)
+HatHolder.Position = UDim2.new(0, -14, 0, -18)
+HatHolder.Rotation = -22
+HatHolder.BackgroundTransparency = 1
+HatHolder.ZIndex = 30
+HatHolder.Parent = RootWrapper
+
+local HatCone = Instance.new("Frame")
+HatCone.Size = UDim2.new(0, 30, 0, 22)
+HatCone.Position = UDim2.new(0, 6, 0, 5)
+HatCone.BackgroundColor3 = Color3.fromRGB(225, 38, 56)
+HatCone.BorderSizePixel = 0
+HatCone.ZIndex = 31
+HatCone.Parent = HatHolder
+Instance.new("UICorner", HatCone).CornerRadius = UDim.new(0, 11)
+
+local HatPompom = Instance.new("Frame")
+HatPompom.Size = UDim2.new(0, 11, 0, 11)
+HatPompom.Position = UDim2.new(0, -3, 0, 11)
+HatPompom.BackgroundColor3 = Color3.fromRGB(248, 250, 255)
+HatPompom.BorderSizePixel = 0
+HatPompom.ZIndex = 33
+HatPompom.Parent = HatHolder
+Instance.new("UICorner", HatPompom).CornerRadius = UDim.new(1, 0)
+
+local HatTrim = Instance.new("Frame")
+HatTrim.Size = UDim2.new(0, 38, 0, 10)
+HatTrim.Position = UDim2.new(0, 4, 0, 23)
+HatTrim.BackgroundColor3 = Color3.fromRGB(245, 248, 255)
+HatTrim.BorderSizePixel = 0
+HatTrim.ZIndex = 32
+HatTrim.Parent = HatHolder
+Instance.new("UICorner", HatTrim).CornerRadius = UDim.new(1, 0)
+
+-- Снегопад + Салют при топах
+local SnowLayer = Instance.new("Frame")
+SnowLayer.Size = UDim2.new(1, 0, 1, 0)
+SnowLayer.BackgroundTransparency = 1
+SnowLayer.ClipsDescendants = true
+SnowLayer.ZIndex = 2
+SnowLayer.Visible = UserSettings.SnowEnabled
+SnowLayer.Parent = MainFrame
+
+local function TriggerSnowSalute()
+    if not RootWrapper.Visible then return end
+    for i = 1, 14 do
+        local spark = Instance.new("Frame")
+        local sz = math.random(4, 6)
+        spark.Size = UDim2.new(0, sz, 0, sz)
+        spark.Position = UDim2.new(0.5, math.random(-50, 50), 0.25, 0)
+        spark.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(250, 204, 21) or Color3.fromRGB(125, 211, 252)
+        spark.BorderSizePixel = 0
+        spark.ZIndex = 25
+        spark.Parent = MainFrame
+        Instance.new("UICorner", spark).CornerRadius = UDim.new(1, 0)
+
+        local tw = TweenService:Create(spark, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Position = UDim2.new(0.5 + (math.random(-35, 35) / 100), 0, 0.25 + (math.random(-15, 30) / 100), 0),
+            BackgroundTransparency = 1
+        })
+        tw:Play()
+        tw.Completed:Connect(function() if spark then spark:Destroy() end end)
+    end
+end
+
+task.spawn(function()
+    while ScreenGui and ScreenGui.Parent do
+        local density = GetByIndex(SnowDensitySteps, UserSettings.SnowDensityIndex, DefaultSnowDensity)
+        if UserSettings.SnowEnabled and SnowLayer.Visible and RootWrapper.Visible then
+            for b = 1, density.batch do
+                local flake = Instance.new("Frame")
+                local sz = math.random(2, 4)
+                local startX = math.random(2, 98) / 100
+                flake.Size = UDim2.new(0, sz, 0, sz)
+                flake.Position = UDim2.new(startX, 0, 0, -6)
+                flake.BackgroundColor3 = Color3.fromRGB(235, 244, 255)
+                flake.BackgroundTransparency = math.random(30, 65) / 100
+                flake.BorderSizePixel = 0
+                flake.ZIndex = 2
+                flake.Parent = SnowLayer
+                Instance.new("UICorner", flake).CornerRadius = UDim.new(1, 0)
+
+                local tw = TweenService:Create(flake, TweenInfo.new(math.random(35, 65) / 10, Enum.EasingStyle.Linear), {
+                    Position = UDim2.new(startX + (math.random(-6, 6) / 100), 0, 1, 8),
+                    BackgroundTransparency = 0.95
+                })
+                tw:Play()
+                tw.Completed:Connect(function() if flake then flake:Destroy() end end)
+            end
+        end
+        task.wait(density.delay)
+    end
+end)
+
+-- HEADER + ГИРЛЯНДА
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 40)
+Header.BackgroundColor3 = ActiveTheme.header
+Header.BackgroundTransparency = 0.12
+Header.BorderSizePixel = 0
+Header.ZIndex = 4
+Header.Parent = MainFrame
+
+local GarlandBar = Instance.new("Frame")
+GarlandBar.Size = UDim2.new(1, -16, 0, 6)
+GarlandBar.Position = UDim2.new(0, 8, 0, 38)
+GarlandBar.BackgroundTransparency = 1
+GarlandBar.ZIndex = 6
+GarlandBar.Visible = UserSettings.GarlandEnabled
+GarlandBar.Parent = MainFrame
+local GarlandColors = { Color3.fromRGB(248, 113, 113), Color3.fromRGB(74, 222, 128), Color3.fromRGB(56, 189, 248), Color3.fromRGB(250, 204, 21), Color3.fromRGB(192, 132, 252) }
+local GarlandBulbs = {}
+for i = 1, 14 do
+local bulb = Instance.new("Frame")
+bulb.Size = UDim2.new(0, 5, 0, 5)
+bulb.Position = UDim2.new((i - 0.5) / 14, -2, 0, 0)
+bulb.BackgroundColor3 = GetByIndex(GarlandColors, (i % #GarlandColors) + 1, Color3.fromRGB(56, 189, 248))
+bulb.BorderSizePixel = 0
+bulb.ZIndex = 6
+bulb.Parent = GarlandBar
+Instance.new("UICorner", bulb).CornerRadius = UDim.new(1, 0)
+table.insert(GarlandBulbs, bulb)
+end
+task.spawn(function()
+local phase = 0
+while ScreenGui and ScreenGui.Parent do
+if UserSettings.GarlandEnabled and GarlandBar.Visible and RootWrapper.Visible then
+phase = phase + 1
+for idx, bulb in ipairs(GarlandBulbs) do
+bulb.BackgroundTransparency = ((idx + phase) % 2 == 0) and 0.05 or 0.65
+end
+end
+task.wait(0.55)
+end
+end)
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(0, 155, 1, 0)
+TitleLabel.Position = UDim2.new(0, 24, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "Ohio Notifier Mobile"
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 12
+TitleLabel.TextColor3 = Color3.fromRGB(244, 246, 250)
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.ZIndex = 5
+TitleLabel.Parent = Header
+-- Перетаскивание пальцем (Touch + Mouse) для окна и плавающей кнопки
+local function BindTouchDrag(targetFrame, handle)
+local dragging, dragInput, dragStart, startPos
+handle.InputBegan:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+dragging = true
+dragStart = input.Position
+startPos = targetFrame.Position
+input.Changed:Connect(function()
+if input.UserInputState == Enum.UserInputState.End then dragging = false end
+end)
+end
+end)
+handle.InputChanged:Connect(function(input)
+if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+dragInput = input
+end
+end)
+UserInputService.InputChanged:Connect(function(input)
+if input == dragInput and dragging then
+local delta = input.Position - dragStart
+targetFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+end)
+end
+BindTouchDrag(RootWrapper, Header)
+BindTouchDrag(MobileToggleBtn, MobileToggleBtn)
+MobileToggleBtn.MouseButton1Click:Connect(function()
+RootWrapper.Visible = not RootWrapper.Visible
+MobileToggleBtn.Text = RootWrapper.Visible and "ON" or "OFF"
+MobileToggleBtn.TextColor3 = RootWrapper.Visible and ActiveTheme.accent or Color3.fromRGB(160, 165, 180)
+end)
+local function CreateMobHeaderBtn(text, offsetX, width)
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0, width, 0, 24)
+btn.Position = UDim2.new(1, offsetX, 0.5, -12)
+btn.BackgroundColor3 = Color3.fromRGB(28, 32, 42)
+btn.Text = text
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 10
+btn.TextColor3 = Color3.fromRGB(232, 236, 245)
+btn.ZIndex = 5
+btn.Parent = Header
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+return btn
+end
+local CloseMobBtn = CreateMobHeaderBtn("X", -30, 24)
+local SettingsBtn = CreateMobHeaderBtn("Set", -68, 34)
+local FilterBtn = CreateMobHeaderBtn("Filter", -112, 40)
+local ClearBtn = CreateMobHeaderBtn("Clr", -148, 32)
+local SoundBtn = CreateMobHeaderBtn(UserSettings.SoundEnabled and "Snd" or "Mute", -188, 36)
+local MinFarmBtn = CreateMobHeaderBtn(GetByIndex(MinFarmSteps, UserSettings.MinFarmIndex, DefaultMinStep).label, -232, 40)
+local AutoJoinBtn = CreateMobHeaderBtn(UserSettings.AutoJoinEnabled and "AJ:ON" or "AJ:OFF", -282, 46)
+local function RefreshHeaderToggles()
+SoundBtn.Text = UserSettings.SoundEnabled and "Snd" or "Mute"
+SoundBtn.BackgroundColor3 = UserSettings.SoundEnabled and ActiveTheme.accentDark or Color3.fromRGB(28, 32, 42)
+SoundBtn.TextColor3 = UserSettings.SoundEnabled and ActiveTheme.accent or Color3.fromRGB(160, 166, 180)
+AutoJoinBtn.Text = UserSettings.AutoJoinEnabled and "AJ:ON" or "AJ:OFF"
+AutoJoinBtn.BackgroundColor3 = UserSettings.AutoJoinEnabled and ActiveTheme.accent or Color3.fromRGB(28, 32, 42)
+AutoJoinBtn.TextColor3 = UserSettings.AutoJoinEnabled and Color3.fromRGB(10, 18, 24) or Color3.fromRGB(232, 236, 245)
+MinFarmBtn.Text = GetByIndex(MinFarmSteps, UserSettings.MinFarmIndex, DefaultMinStep).label
+end
+RefreshHeaderToggles()
+CloseMobBtn.MouseButton1Click:Connect(function()
+RootWrapper.Visible = false
+MobileToggleBtn.Text = "OFF"
+MobileToggleBtn.TextColor3 = Color3.fromRGB(160, 165, 180)
+end)
+SoundBtn.MouseButton1Click:Connect(function()
+UserSettings.SoundEnabled = not UserSettings.SoundEnabled
+SaveUserSettings()
+RefreshHeaderToggles()
+end)
+MinFarmBtn.MouseButton1Click:Connect(function()
+UserSettings.MinFarmIndex = (UserSettings.MinFarmIndex % #MinFarmSteps) + 1
+SaveUserSettings()
+RefreshHeaderToggles()
+end)
+AutoJoinBtn.MouseButton1Click:Connect(function()
+UserSettings.AutoJoinEnabled = not UserSettings.AutoJoinEnabled
+SaveUserSettings()
+RefreshHeaderToggles()
+end)
+-- ЛЕНТА НАХОДОК (АДАПТИРОВАНА ПОД МОБИЛЬНЫЙ ЭКРАН)
+local FeedScroll = Instance.new("ScrollingFrame")
+FeedScroll.Size = UDim2.new(1, -8, 1, -72)
+FeedScroll.Position = UDim2.new(0, 4, 0, 46)
+FeedScroll.BackgroundTransparency = 1
+FeedScroll.BorderSizePixel = 0
+FeedScroll.ScrollBarThickness = 3
+FeedScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+FeedScroll.ZIndex = 4
+FeedScroll.Parent = MainFrame
+local FeedLayout = Instance.new("UIListLayout")
+FeedLayout.SortOrder = Enum.SortOrder.LayoutOrder
+FeedLayout.Padding = UDim.new(0, 5)
+FeedLayout.Parent = FeedScroll
+local EmptyLabel = Instance.new("TextLabel")
+EmptyLabel.Size = UDim2.new(1, 0, 0, 100)
+EmptyLabel.BackgroundTransparency = 1
+EmptyLabel.Text = "Mobile Cloud Active! Tap 'Set' for Music Player & Snow,\nor 'Filter' for 168 Secrets whitelist."
+EmptyLabel.Font = Enum.Font.Gotham
+EmptyLabel.TextSize = 11
+EmptyLabel.TextColor3 = Color3.fromRGB(130, 142, 165)
+EmptyLabel.LayoutOrder = 999999
+EmptyLabel.ZIndex = 4
+EmptyLabel.Parent = FeedScroll
+-- FOOTER
+local Footer = Instance.new("Frame")
+Footer.Size = UDim2.new(1, 0, 0, 24)
+Footer.Position = UDim2.new(0, 0, 1, -24)
+Footer.BackgroundColor3 = ActiveTheme.header
+Footer.BackgroundTransparency = 0.15
+Footer.BorderSizePixel = 0
+Footer.ZIndex = 4
+Footer.Parent = MainFrame
+local FooterLbl = Instance.new("TextLabel")
+FooterLbl.Size = UDim2.new(1, -16, 1, 0)
+FooterLbl.Position = UDim2.new(0, 10, 0, 0)
+FooterLbl.BackgroundTransparency = 1
+FooterLbl.Text = "Cloud: Connected | Found: 0 (0/m)"
+FooterLbl.Font = Enum.Font.Gotham
+FooterLbl.TextSize = 10
+FooterLbl.TextColor3 = Color3.fromRGB(155, 168, 190)
+FooterLbl.TextXAlignment = Enum.TextXAlignment.Left
+FooterLbl.ZIndex = 4
+FooterLbl.Parent = Footer
+-- ОКНО ФИЛЬТРОВ (168 СЕКРЕТОК)
+local FilterModal = Instance.new("Frame")
+FilterModal.Size = UDim2.new(1, -20, 1, -54)
+FilterModal.Position = UDim2.new(0, 10, 0, 44)
+FilterModal.BackgroundColor3 = Color3.fromRGB(18, 21, 28)
+FilterModal.BorderSizePixel = 0
+FilterModal.Visible = false
+FilterModal.ZIndex = 20
+FilterModal.Parent = MainFrame
+Instance.new("UICorner", FilterModal).CornerRadius = UDim.new(0, 9)
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(1, -160, 0, 26)
+SearchBox.Position = UDim2.new(0, 8, 0, 8)
+SearchBox.BackgroundColor3 = Color3.fromRGB(27, 31, 40)
+SearchBox.PlaceholderText = "Search 168 secrets..."
+SearchBox.Text = ""
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.TextSize = 11
+SearchBox.TextColor3 = Color3.fromRGB(235, 238, 245)
+SearchBox.ClearTextOnFocus = false
+SearchBox.ZIndex = 21
+SearchBox.Parent = FilterModal
+Instance.new("UICorner", SearchBox).CornerRadius = UDim.new(0, 6)
+local EnableAllBtn = Instance.new("TextButton")
+EnableAllBtn.Size = UDim2.new(0, 68, 0, 26)
+EnableAllBtn.Position = UDim2.new(1, -144, 0, 8)
+EnableAllBtn.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
+EnableAllBtn.Text = "All ON"
+EnableAllBtn.Font = Enum.Font.GothamBold
+EnableAllBtn.TextSize = 10
+EnableAllBtn.TextColor3 = Color3.fromRGB(74, 222, 128)
+EnableAllBtn.ZIndex = 21
+EnableAllBtn.Parent = FilterModal
+Instance.new("UICorner", EnableAllBtn).CornerRadius = UDim.new(0, 6)
+local DisableAllBtn = Instance.new("TextButton")
+DisableAllBtn.Size = UDim2.new(0, 68, 0, 26)
+DisableAllBtn.Position = UDim2.new(1, -72, 0, 8)
+DisableAllBtn.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
+DisableAllBtn.Text = "All OFF"
+DisableAllBtn.Font = Enum.Font.GothamBold
+DisableAllBtn.TextSize = 10
+DisableAllBtn.TextColor3 = Color3.fromRGB(248, 113, 113)
+DisableAllBtn.ZIndex = 21
+DisableAllBtn.Parent = FilterModal
+Instance.new("UICorner", DisableAllBtn).CornerRadius = UDim.new(0, 6)
+local FilterScroll = Instance.new("ScrollingFrame")
+FilterScroll.Size = UDim2.new(1, -12, 1, -44)
+FilterScroll.Position = UDim2.new(0, 6, 0, 40)
+FilterScroll.BackgroundTransparency = 1
+FilterScroll.BorderSizePixel = 0
+FilterScroll.ScrollBarThickness = 3
+FilterScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+FilterScroll.ZIndex = 21
+FilterScroll.Parent = FilterModal
+local FilterListLayout = Instance.new("UIListLayout")
+FilterListLayout.Padding = UDim.new(0, 4)
+FilterListLayout.Parent = FilterScroll
+local FilterItemButtons = {}
+local function RefreshFilterButtons()
+for name, data in pairs(FilterItemButtons) do
+local isOn = EnabledFilters[name] ~= false
+data.toggle.Text = isOn and "ON" or "OFF"
+data.toggle.BackgroundColor3 = isOn and ActiveTheme.accent or Color3.fromRGB(52, 56, 68)
+data.toggle.TextColor3 = isOn and Color3.fromRGB(10, 18, 24) or Color3.fromRGB(165, 170, 182)
+end
+end
+for idx, name in ipairs(AllowedSecretsList) do
+local item = Instance.new("Frame")
+item.Size = UDim2.new(1, -6, 0, 26)
+item.BackgroundColor3 = Color3.fromRGB(25, 29, 37)
+item.BorderSizePixel = 0
+item.ZIndex = 22
+item.Parent = FilterScroll
+Instance.new("UICorner", item).CornerRadius = UDim.new(0, 5)
+local lbl = Instance.new("TextLabel")
+lbl.Size = UDim2.new(1, -56, 1, 0)
+lbl.Position = UDim2.new(0, 8, 0, 0)
+lbl.BackgroundTransparency = 1
+lbl.Text = name
+lbl.Font = Enum.Font.GothamMedium
+lbl.TextSize = 11
+lbl.TextColor3 = Color3.fromRGB(235, 238, 245)
+lbl.TextXAlignment = Enum.TextXAlignment.Left
+lbl.ZIndex = 22
+lbl.Parent = item
+local toggle = Instance.new("TextButton")
+toggle.Size = UDim2.new(0, 42, 0, 18)
+toggle.Position = UDim2.new(1, -48, 0.5, -9)
+toggle.Font = Enum.Font.GothamBold
+toggle.TextSize = 10
+toggle.ZIndex = 22
+toggle.Parent = item
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(0, 4)
+toggle.MouseButton1Click:Connect(function()
+EnabledFilters[name] = not (EnabledFilters[name] ~= false)
+SaveFilters()
+RefreshFilterButtons()
+end)
+FilterItemButtons[name] = { frame = item, toggle = toggle }
+end
+RefreshFilterButtons()
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+local q = string.lower(SearchBox.Text)
+for name, data in pairs(FilterItemButtons) do
+data.frame.Visible = (q == "" or string.find(string.lower(name), q, 1, true) ~= nil)
+end
+end)
+EnableAllBtn.MouseButton1Click:Connect(function()
+for name, _ in pairs(FilterItemButtons) do EnabledFilters[name] = true end
+SaveFilters()
+RefreshFilterButtons()
+end)
+DisableAllBtn.MouseButton1Click:Connect(function()
+for name, _ in pairs(FilterItemButtons) do EnabledFilters[name] = false end
+SaveFilters()
+RefreshFilterButtons()
+end)
+-- ОКНО НАСТРОЕК + МУЗЫКАЛЬНЫЙ ПЛЕЕР (С ПРОКРУТКОЙ ПОД МОБИЛЬНЫЙ ЭКРАН)
+local SettingsModal = Instance.new("ScrollingFrame")
+SettingsModal.Size = UDim2.new(1, -20, 1, -54)
+SettingsModal.Position = UDim2.new(0, 10, 0, 44)
+SettingsModal.BackgroundColor3 = Color3.fromRGB(18, 21, 28)
+SettingsModal.BorderSizePixel = 0
+SettingsModal.ScrollBarThickness = 3
+SettingsModal.AutomaticCanvasSize = Enum.AutomaticSize.Y
+SettingsModal.Visible = false
+SettingsModal.ZIndex = 20
+SettingsModal.Parent = MainFrame
+Instance.new("UICorner", SettingsModal).CornerRadius = UDim.new(0, 9)
+local SetLayout = Instance.new("UIListLayout")
+SetLayout.Padding = UDim.new(0, 6)
+SetLayout.Parent = SettingsModal
+local SetPad = Instance.new("UIPadding")
+SetPad.PaddingTop = UDim.new(0, 8)
+SetPad.PaddingLeft = UDim.new(0, 8)
+SetPad.PaddingRight = UDim.new(0, 8)
+SetPad.PaddingBottom = UDim.new(0, 8)
+SetPad.Parent = SettingsModal
+local MusicRow = Instance.new("Frame")
+MusicRow.Size = UDim2.new(1, 0, 0, 28)
+MusicRow.BackgroundTransparency = 1
+MusicRow.ZIndex = 21
+MusicRow.Parent = SettingsModal
+local MusicInput = Instance.new("TextBox")
+MusicInput.Size = UDim2.new(1, -116, 1, 0)
+MusicInput.BackgroundColor3 = Color3.fromRGB(27, 31, 40)
+MusicInput.PlaceholderText = "music.mp3 or ID..."
+MusicInput.Text = UserSettings.MusicFile
+MusicInput.Font = Enum.Font.Gotham
+MusicInput.TextSize = 11
+MusicInput.TextColor3 = Color3.fromRGB(235, 238, 245)
+MusicInput.ClearTextOnFocus = false
+MusicInput.ZIndex = 22
+MusicInput.Parent = MusicRow
+Instance.new("UICorner", MusicInput).CornerRadius = UDim.new(0, 6)
+local PlayMusicBtn = Instance.new("TextButton")
+PlayMusicBtn.Size = UDim2.new(0, 52, 1, 0)
+PlayMusicBtn.Position = UDim2.new(1, -110, 0, 0)
+PlayMusicBtn.BackgroundColor3 = Color3.fromRGB(74, 222, 128)
+PlayMusicBtn.Text = "Play"
+PlayMusicBtn.Font = Enum.Font.GothamBold
+PlayMusicBtn.TextSize = 11
+PlayMusicBtn.TextColor3 = Color3.fromRGB(10, 20, 14)
+PlayMusicBtn.ZIndex = 22
+PlayMusicBtn.Parent = MusicRow
+Instance.new("UICorner", PlayMusicBtn).CornerRadius = UDim.new(0, 6)
+local StopMusicBtn = Instance.new("TextButton")
+StopMusicBtn.Size = UDim2.new(0, 52, 1, 0)
+StopMusicBtn.Position = UDim2.new(1, -52, 0, 0)
+StopMusicBtn.BackgroundColor3 = Color3.fromRGB(248, 113, 113)
+StopMusicBtn.Text = "Stop"
+StopMusicBtn.Font = Enum.Font.GothamBold
+StopMusicBtn.TextSize = 11
+StopMusicBtn.TextColor3 = Color3.fromRGB(20, 10, 12)
+StopMusicBtn.ZIndex = 22
+StopMusicBtn.Parent = MusicRow
+Instance.new("UICorner", StopMusicBtn).CornerRadius = UDim.new(0, 6)
+local VolBtn = Instance.new("TextButton")
+VolBtn.Size = UDim2.new(1, 0, 0, 26)
+VolBtn.BackgroundColor3 = Color3.fromRGB(27, 31, 40)
+VolBtn.Text = "Music Volume: " .. tostring(UserSettings.MusicVolume) .. "% (Tap to change)"
+VolBtn.Font = Enum.Font.GothamMedium
+VolBtn.TextSize = 11
+VolBtn.TextColor3 = Color3.fromRGB(220, 228, 242)
+VolBtn.ZIndex = 21
+VolBtn.Parent = SettingsModal
+Instance.new("UICorner", VolBtn).CornerRadius = UDim.new(0, 6)
+PlayMusicBtn.MouseButton1Click:Connect(function()
+UserSettings.MusicFile = MusicInput.Text
+SaveUserSettings()
+local ok, msg = PlayCustomTrack(MusicInput.Text)
+VolBtn.Text = msg .. " | Vol: " .. tostring(UserSettings.MusicVolume) .. "%"
+end)
+StopMusicBtn.MouseButton1Click:Connect(function()
+MusicPlayerSound:Stop()
+VolBtn.Text = "Stopped | Vol: " .. tostring(UserSettings.MusicVolume) .. "%"
+end)
+VolBtn.MouseButton1Click:Connect(function()
+local nextVol = UserSettings.MusicVolume + 25
+if nextVol > 100 then nextVol = 0 end
+UserSettings.MusicVolume = nextVol
+MusicPlayerSound.Volume = nextVol / 100
+VolBtn.Text = "Music Volume: " .. tostring(nextVol) .. "% (Tap to change)"
+SaveUserSettings()
+end)
+local function AddMobSetBtn(txt, cb)
+local b = Instance.new("TextButton")
+b.Size = UDim2.new(1, 0, 0, 26)
+b.BackgroundColor3 = Color3.fromRGB(27, 31, 40)
+b.Text = txt
+b.Font = Enum.Font.GothamMedium
+b.TextSize = 11
+b.TextColor3 = Color3.fromRGB(225, 232, 245)
+b.ZIndex = 21
+b.Parent = SettingsModal
+Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+b.MouseButton1Click:Connect(function() cb(b) end)
+return b
+end
+AddMobSetBtn(UserSettings.SnowEnabled and "Snowfall: ON" or "Snowfall: OFF", function(b)
+UserSettings.SnowEnabled = not UserSettings.SnowEnabled
+SnowLayer.Visible = UserSettings.SnowEnabled
+b.Text = UserSettings.SnowEnabled and "Snowfall: ON" or "Snowfall: OFF"
+SaveUserSettings()
+end)
+AddMobSetBtn(GetByIndex(SnowDensitySteps, UserSettings.SnowDensityIndex, DefaultSnowDensity).label, function(b)
+UserSettings.SnowDensityIndex = (UserSettings.SnowDensityIndex % #SnowDensitySteps) + 1
+b.Text = GetByIndex(SnowDensitySteps, UserSettings.SnowDensityIndex, DefaultSnowDensity).label
+SaveUserSettings()
+end)
+AddMobSetBtn("Theme: " .. ActiveTheme.name, function(b)
+UserSettings.ThemeIndex = (UserSettings.ThemeIndex % #Themes) + 1
+SaveUserSettings()
+ActiveTheme = GetByIndex(Themes, UserSettings.ThemeIndex, DefaultTheme)
+MainFrame.BackgroundColor3 = ActiveTheme.bg
+MainStroke.Color = ActiveTheme.stroke
+Header.BackgroundColor3 = ActiveTheme.header
+ToggleStroke.Color = ActiveTheme.accent
+b.Text = "Theme: " .. ActiveTheme.name
+RefreshHeaderToggles()
+RefreshFilterButtons()
+end)
+local DemoMobBtn = AddMobSetBtn("Spawn Demo Alert (Test Snow Salute)", function() end)
+DemoMobBtn.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+DemoMobBtn.TextColor3 = Color3.fromRGB(10, 18, 26)
+FilterBtn.MouseButton1Click:Connect(function()
+SettingsModal.Visible = false
+FilterModal.Visible = not FilterModal.Visible
+end)
+SettingsBtn.MouseButton1Click:Connect(function()
+FilterModal.Visible = false
+SettingsModal.Visible = not SettingsModal.Visible
+end)
+-- КАРТОЧКА НАХОДКИ ПОД МОБИЛЬНЫЙ ЭКРАН
+local RowOrderCounter = 0
+local function CreateEntryRow(entry, isDemo)
+local rawName = tostring(entry.name or "Unknown")
+local matchedBaseName, mutStyle = MatchAllowedSecret(rawName)
+if not isDemo then
+if not matchedBaseName or EnabledFilters[matchedBaseName] == false then return end
+local minVal = GetByIndex(MinFarmSteps, UserSettings.MinFarmIndex, DefaultMinStep).val
+if ParseFarmNumeric(entry.farm) < minVal then return end
+if (os.time() - (tonumber(entry.timestamp) or os.time())) > DefaultConfig.MaxEntryAge then return end
+end
+local plrsText = tostring(entry.plrs or "?/8")
+local curP, maxP = string.match(plrsText, "(%d+)%s*/%s*(%d+)")
+local isFull = (curP and maxP and tonumber(curP) >= tonumber(maxP))
+if UserSettings.HideFullServers and isFull and not isDemo then return end
+local numericFarm = ParseFarmNumeric(entry.farm)
+PlayAlertSound()
+local isGodTier = numericFarm >= 200e6
+local hasRainbowShimmer = isGodTier or (mutStyle and mutStyle.isRainbow)
+if hasRainbowShimmer or isDemo then TriggerSnowSalute() end
+EmptyLabel.Visible = false
+RowOrderCounter = RowOrderCounter - 1
+local row = Instance.new("Frame")
+row.Size = UDim2.new(1, -4, 0, 42)
+row.BackgroundColor3 = ActiveTheme.row
+row.BackgroundTransparency = 0.06
+row.BorderSizePixel = 0
+row.LayoutOrder = RowOrderCounter
+row.ZIndex = 5
+row.Parent = FeedScroll
+Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
+local rowStroke = Instance.new("UIStroke")
+rowStroke.Color = hasRainbowShimmer and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(44, 52, 68)
+rowStroke.Thickness = hasRainbowShimmer and 1.4 or 1
+rowStroke.Parent = row
+local nameLbl = Instance.new("TextLabel")
+nameLbl.Size = UDim2.new(1, -95, 0, 18)
+nameLbl.Position = UDim2.new(0, 10, 0, 3)
+nameLbl.BackgroundTransparency = 1
+nameLbl.Text = rawName
+nameLbl.Font = Enum.Font.GothamBold
+nameLbl.TextSize = 12
+nameLbl.TextColor3 = Color3.fromRGB(244, 246, 250)
+nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+nameLbl.ZIndex = 6
+nameLbl.Parent = row
+local subLbl = Instance.new("TextLabel")
+subLbl.Size = UDim2.new(1, -95, 0, 16)
+subLbl.Position = UDim2.new(0, 10, 0, 22)
+subLbl.BackgroundTransparency = 1
+subLbl.Text = string.format("%s | @%s | %s", tostring(entry.farm or "$0/s"), tostring(entry.owner or "?"), plrsText)
+subLbl.Font = Enum.Font.GothamMedium
+subLbl.TextSize = 10
+subLbl.TextColor3 = isGodTier and Color3.fromRGB(248, 113, 113) or Color3.fromRGB(74, 222, 128)
+subLbl.TextTruncate = Enum.TextTruncate.AtEnd
+subLbl.TextXAlignment = Enum.TextXAlignment.Left
+subLbl.ZIndex = 6
+subLbl.Parent = row
+local targetPlaceId = tonumber(entry.placeId) or game.PlaceId
+local targetJobId = tostring(entry.jobId or "")
+local joinBtn = Instance.new("TextButton")
+joinBtn.Size = UDim2.new(0, 74, 0, 28)
+joinBtn.Position = UDim2.new(1, -82, 0.5, -14)
+joinBtn.BackgroundColor3 = Color3.fromRGB(230, 236, 246)
+joinBtn.Text = "Join"
+joinBtn.Font = Enum.Font.GothamBold
+joinBtn.TextSize = 12
+joinBtn.TextColor3 = Color3.fromRGB(14, 18, 26)
+joinBtn.ZIndex = 6
+joinBtn.Parent = row
+Instance.new("UICorner", joinBtn).CornerRadius = UDim.new(0, 7)
+joinBtn.MouseButton1Click:Connect(function()
+if targetJobId == "" or isDemo then return end
+joinBtn.Text = "Joining..."
+TriggerMobileJoin(targetPlaceId, targetJobId)
+end)
+table.insert(ActiveRows, { frame = row })
+TotalFound = TotalFound + 1
+table.insert(RecentTimestamps, os.time())
+if #ActiveRows > DefaultConfig.MaxRows then
+local oldest = table.remove(ActiveRows, 1)
+if oldest and oldest.frame then oldest.frame:Destroy() end
+end
+if UserSettings.AutoJoinEnabled and not isFull and not isDemo and targetJobId ~= "" then
+joinBtn.Text = "Auto..."
+TriggerMobileJoin(targetPlaceId, targetJobId)
+end
+end
+DemoMobBtn.MouseButton1Click:Connect(function()
+CreateEntryRow({ name = "Rainbow Krampus", owner = "whalescripts", farm = "$450M/s", plrs = "5/8", timestamp = os.time(), jobId = "demo-101" }, true)
+end)
+ClearBtn.MouseButton1Click:Connect(function()
+for idx, item in ipairs(ActiveRows) do if item.frame then item.frame:Destroy() end end
+ActiveRows = {}
+EmptyLabel.Visible = true
+end)
+task.spawn(function()
+while ScreenGui and ScreenGui.Parent do
+local now = os.time()
+local valid = {}
+for idx, t in ipairs(RecentTimestamps) do if (now - t) <= 60 then table.insert(valid, t) end end
+RecentTimestamps = valid
+FooterLbl.Text = string.format("Mobile Cloud: ON | Found: %d (%d/m)", TotalFound, #RecentTimestamps)
+task.wait(1)
+end
+end)
+task.spawn(function()
+while ScreenGui and ScreenGui.Parent do
+local ok, raw = pcall(function()
+return game:HttpGet(UserSettings.FirebaseUrl .. "?orderBy=%22$key%22&limitToLast=30")
+end)
+if ok and raw and raw ~= "" and raw ~= "null" then
+local parsedOk, data = pcall(function() return HttpService:JSONDecode(raw) end)
+if parsedOk and type(data) == "table" then
+for key, item in pairs(data) do
+if type(item) == "table" then
+local uid = tostring(item.id or key)
+if not SeenIds[uid] then
+SeenIds[uid] = true
+CreateEntryRow(item, false)
+end
+end
+end
+end
+end
+task.wait(DefaultConfig.PollRate)
+end
+end)
